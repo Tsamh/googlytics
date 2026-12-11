@@ -26,7 +26,7 @@ de milliers de matchs (T20 internationaux, IPL, Tests...) au format JSON.
 ## Avancement
 
 - [x] Extraction et aplatissement des matchs Cricsheet (matchs, balles), testés
-- [ ] Chargement dans l'entrepôt (BigQuery / DuckDB)
+- [x] Chargement idempotent dans l'entrepôt (BigQuery ou DuckDB en local), testé
 - [ ] Modèles dbt et tests de données
 - [ ] Orchestration Prefect
 - [ ] Tableau de bord et documentation complète
