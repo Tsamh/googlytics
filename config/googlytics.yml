@@ -1,0 +1,25 @@
+# Configuration du pipeline googlytics.
+# Les variables d'environnement (fichier .env) priment sur ce fichier.
+
+# Cible de chargement : local (DuckDB) ou bigquery
+cible: local
+
+# Jeux de données Cricsheet à charger (voir https://cricsheet.org/downloads/)
+# ex. t20s_male, odis_male, ipl_male, recently_added_7_male
+jeux:
+  - t20s_male
+
+# Dossier de travail (archives téléchargées, base DuckDB locale)
+dossier_donnees: data
+
+# Nombre de matchs chargés par lot (limite la mémoire utilisée)
+taille_lot: 500
+
+duckdb:
+  chemin: data/googlytics.duckdb
+  schema: brut
+
+bigquery:
+  projet: ""          # GCP_PROJET dans .env
+  dataset: brut
+  localisation: EU

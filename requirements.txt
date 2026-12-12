@@ -8,3 +8,4 @@ dbt-duckdb>=1.8,<2
 dbt-bigquery>=1.8,<2
 prefect>=3.1,<4
 PyYAML>=6,<7
+python-dotenv>=1,<2
