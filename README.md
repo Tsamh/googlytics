@@ -4,8 +4,6 @@
 > dans le sens inattendu. Ce projet est un pipeline ETL qui transforme les données de match balle
 > par balle en statistiques de joueurs et d'équipes, chargées dans Google BigQuery.
 
-> Projet en cours de construction : ingestion et modèles dbt en place, orchestration à venir.
-
 ## Contexte
 
 Une organisation sportive veut analyser les performances de ses joueurs de cricket pour repérer
@@ -22,15 +20,46 @@ de milliers de matchs (T20 internationaux, IPL, Tests...) au format JSON.
 | Transformation | **dbt** | modèles SQL testés : moyennes au bâton, strike rate, économie des lanceurs, taux de victoire |
 | Visualisation | **Looker Studio** | tableaux de bord connectés directement à BigQuery |
 | Orchestration | **Prefect** | mise à jour planifiée après les nouveaux matchs publiés |
+| Conteneurs | **Docker Compose** | serveur Prefect et planificateur prêts à lancer |
 
-## Avancement
+## Architecture
 
-- [x] Extraction et aplatissement des matchs Cricsheet (matchs, balles), testés
-- [x] Chargement idempotent dans l'entrepôt (BigQuery ou DuckDB en local), testé
-- [x] Jeu de démonstration hors ligne (matchs T20 fictifs au format Cricsheet)
-- [x] Modèles dbt (staging, intermédiaires, marts) et tests de données
-- [ ] Orchestration Prefect
-- [ ] Tableau de bord et documentation complète
+```
+cricsheet.org (archives JSON balle par balle)
+        |
+        v
+  googlytics.pipeline   requests + pandas : téléchargement, lecture incrémentale, aplatissement
+        |                (les matchs déjà chargés sont ignorés)
+        v
+  brut.matchs / brut.balles        BigQuery (ou DuckDB en local)
+        |
+        v
+  dbt build             staging -> intermédiaires -> marts + tests de données
+        |
+        v
+  marts.stats_batteurs, stats_lanceurs, stats_equipes, forme_batteurs
+        |
+        v
+  Looker Studio         tableaux de bord connectés à BigQuery
+
+  Prefect : flow quotidien "ingestion puis dbt", avec reprises automatiques
+```
+
+## Structure
+
+```
+googlytics/
+  config.py      configuration YAML surchargée par .env
+  extract.py     téléchargement et aplatissement des fichiers Cricsheet
+  load.py        chargement idempotent (DuckDB ou BigQuery)
+  pipeline.py    ingestion incrémentale par lots
+  transform.py   exécution de dbt depuis Python
+  flows.py       flow et déploiement Prefect
+  demo.py        jeu de démonstration hors ligne
+dbt/             modèles, tests génériques et de cohérence, profils local et bigquery
+config/          googlytics.yml
+tests/           tests pytest (dont un test de bout en bout démo -> DuckDB -> dbt)
+```
 
 ## Modèles dbt
 
@@ -50,12 +79,63 @@ n'est pas crédité des run out ni des byes et leg byes ; l'économie se calcule
 Des tests de cohérence vérifient par exemple que les points des batteurs plus les extras
 égalent le score de chaque manche.
 
-## Essai rapide en local (sans compte Google)
+## Démarrage
+
+### En local, sans compte Google
 
 ```bash
+python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -r requirements-dev.txt
+cp .env.example .env
+
 python -m googlytics.demo                                  # 60 matchs fictifs dans data/demo_json.zip
 python -m googlytics.pipeline --archive data/demo_json.zip # chargement dans DuckDB
 python -m googlytics.transform                             # dbt build : modèles + tests
 pytest
 ```
+
+Avec les vraies données : `python -m googlytics.pipeline` télécharge les jeux listés dans
+`config/googlytics.yml` (par exemple `t20s_male`, `ipl_male` ou `recently_added_7_male`).
+Les résultats se consultent avec DuckDB : `duckdb data/googlytics.duckdb "from marts.stats_batteurs order by points desc limit 10"`.
+
+### Avec Google BigQuery
+
+1. Créer un projet GCP et activer l'API BigQuery.
+2. S'authentifier : `gcloud auth application-default login`, ou un compte de service dont le
+   fichier de clé est indiqué dans `GOOGLE_APPLICATION_CREDENTIALS` (ce fichier ne doit jamais être versionné).
+3. Dans `.env` : `CIBLE=bigquery`, `GCP_PROJET=<id du projet>`.
+4. `python -m googlytics.flows` : ingestion dans le dataset `brut`, puis dbt crée les datasets
+   `staging`, `intermediate` et `marts`.
+
+### Orchestration Prefect
+
+```bash
+python -m googlytics.flows                  # une exécution
+python -m googlytics.flows --servir         # déploiement planifié (tous les jours à 6h30)
+```
+
+La tâche d'ingestion est relancée jusqu'à trois fois en cas d'erreur réseau ; dbt n'est exécuté
+que si de nouveaux matchs sont arrivés (`--forcer-dbt` pour le relancer quand même).
+
+### Docker Compose
+
+```bash
+docker compose up -d --build                                    # serveur Prefect + planificateur
+docker compose run --rm googlytics python -m googlytics.demo    # données de démonstration
+docker compose run --rm googlytics python -m googlytics.flows --archive data/demo_json.zip
+```
+
+Interface Prefect : http://localhost:4200 (historique des exécutions, logs, planification).
+
+## Tableau de bord Looker Studio
+
+1. Dans Looker Studio, **Créer > Source de données > BigQuery**, puis choisir le projet et le dataset `marts`.
+2. Ajouter les tables `stats_batteurs`, `stats_lanceurs`, `stats_equipes` et `forme_batteurs`.
+3. Pages proposées :
+   - **Batteurs** : classement par points, nuage moyenne / strike rate, filtre par équipe ;
+   - **Lanceurs** : wickets, économie et meilleure performance ;
+   - **Équipes** : taux de victoire, effet du toss, battre en premier ou en second ;
+   - **Forme** : joueurs en forme ou en difficulté sur leurs 5 dernières manches.
+
+Les tables étant recalculées chaque matin par le flow, le tableau de bord reste à jour sans action manuelle.
+
