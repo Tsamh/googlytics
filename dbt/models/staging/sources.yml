@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: brut
+    description: Tables chargées par le pipeline Python à partir des fichiers JSON Cricsheet.
+    schema: "{{ env_var('BQ_DATASET', 'brut') if target.type == 'bigquery' else 'brut' }}"
+    tables:
+      - name: matchs
+        description: Une ligne par match (métadonnées, toss, résultat).
+        columns:
+          - name: match_id
+            tests: [unique, not_null]
+      - name: balles
+        description: Une ligne par balle lancée (hors super overs).
+        columns:
+          - name: match_id
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('brut', 'matchs')
+                    field: match_id

@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: stg_matchs
+    description: Matchs avec colonnes renommées et décision au toss traduite.
+    columns:
+      - name: match_id
+        tests: [unique, not_null]
+      - name: toss_decision
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['batte', 'lance']
+  - name: stg_balles
+    description: Balles avec indicateurs de comptage (balle valide, balle affrontée, wicket du lanceur).
+    columns:
+      - name: match_id
+        tests: [not_null]
+      - name: manche
+        tests:
+          - valeur_entre:
+              arguments:
+                min: 1
+                max: 4
+      - name: points_total
+        tests:
+          - valeur_entre:
+              arguments:
+                min: 0
+                max: 10

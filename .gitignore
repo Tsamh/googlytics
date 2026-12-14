@@ -13,3 +13,4 @@ dbt/logs/
 *.duckdb
 *.duckdb.wal
 credentials*.json
+dbt/.user.yml

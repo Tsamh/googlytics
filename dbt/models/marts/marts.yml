@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: stats_batteurs
+    description: Statistiques de carrière au bâton, une ligne par joueur.
+    columns:
+      - name: joueur
+        tests: [unique, not_null]
+      - name: strike_rate
+        tests:
+          - valeur_entre:
+              arguments:
+                min: 0
+                max: 600
+      - name: points
+        tests:
+          - valeur_entre:
+              arguments:
+                min: 0
+  - name: stats_lanceurs
+    description: Statistiques de carrière au lancer, une ligne par joueur.
+    columns:
+      - name: joueur
+        tests: [unique, not_null]
+      - name: economie
+        tests:
+          - valeur_entre:
+              arguments:
+                min: 0
+                max: 36
+  - name: stats_equipes
+    description: Bilan des équipes (victoires, toss, ordre au bâton).
+    columns:
+      - name: equipe
+        tests: [unique, not_null]
+      - name: taux_victoire
+        tests:
+          - valeur_entre:
+              arguments:
+                min: 0
+                max: 1
+  - name: forme_batteurs
+    description: Forme sur les 5 dernières manches comparée à la carrière.
+    columns:
+      - name: joueur
+        tests: [unique, not_null]
+      - name: tendance
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['en forme', 'stable', 'en difficulté']

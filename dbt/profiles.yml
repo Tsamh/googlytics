@@ -1,0 +1,17 @@
+# Profils dbt. Choisir la cible avec --target (local par défaut) ou DBT_CIBLE.
+googlytics:
+  target: "{{ env_var('DBT_CIBLE', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_CHEMIN', '../data/googlytics.duckdb') }}"
+      threads: 4
+    bigquery:
+      type: bigquery
+      method: "{{ 'service-account' if env_var('GOOGLE_APPLICATION_CREDENTIALS', '') else 'oauth' }}"
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS', '') }}"
+      project: "{{ env_var('GCP_PROJET', 'mon-projet-gcp') }}"
+      dataset: analytique
+      location: "{{ env_var('BQ_LOCALISATION', 'EU') }}"
+      threads: 4
+      job_execution_timeout_seconds: 300
