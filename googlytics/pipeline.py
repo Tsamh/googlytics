@@ -3,7 +3,7 @@
 Utilisation :
     python -m googlytics.pipeline                       # jeux de la configuration
     python -m googlytics.pipeline --jeu ipl_male        # un jeu précis
-    python -m googlytics.pipeline --archive exemples/demo_json.zip   # archive locale, hors ligne
+    python -m googlytics.pipeline --archive data/demo_json.zip      # archive locale (voir googlytics.demo)
 """
 from __future__ import annotations
 
